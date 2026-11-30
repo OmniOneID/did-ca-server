@@ -1,6 +1,27 @@
-import { DataGrid, GridColDef, GridPaginationModel, GridRowSelectionModel, GridToolbarProps } from '@mui/x-data-grid';
+import { DataGrid, GridColDef, GridPaginationModel, GridRenderCellParams, GridRowSelectionModel, GridToolbarProps } from '@mui/x-data-grid';
 import * as React from 'react';
 import CustomToolbar from '../tool-bar/CustomToolbar';
+
+const EMPTY_CELL_TEXT = '-';
+
+const isEmptyCellValue = (value: unknown) =>
+    value === null || value === undefined
+    || (typeof value === 'string' && value.trim() === '')
+    || (Array.isArray(value) && value.length === 0);
+
+// Every list shows "-" for a cell with no data; cells with a value keep the column's own rendering.
+// Columns without a data field, such as button columns, are left as they are.
+const withEmptyCellText = (column: GridColDef): GridColDef => {
+  if (!column.field || column.type === 'actions') return column;
+  const renderCell = column.renderCell;
+  return {
+    ...column,
+    renderCell: (params: GridRenderCellParams) => {
+      if (isEmptyCellValue(params.value)) return EMPTY_CELL_TEXT;
+      return renderCell ? renderCell(params) : String(params.formattedValue ?? params.value);
+    },
+  };
+};
 
 interface CustomDataGridProps {
   rows: Array<{ id: string | number } & Record<string, any>>;
@@ -120,6 +141,8 @@ export default function CustomDataGrid({
     onSearch, onRegister, onEdit, onDelete, selectedRow, searchOptions, selectableFields, additionalButtons
   ]);
 
+  const displayColumns = React.useMemo(() => columns.map(withEmptyCellText), [columns]);
+
   return (
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <DataGrid
@@ -127,7 +150,7 @@ export default function CustomDataGrid({
             disableMultipleRowSelection
             disableRowSelectionOnClick
             rows={rows}
-            columns={columns}
+            columns={displayColumns}
             pageSizeOptions={[10, 20, 50]}
             disableColumnResize
             paginationMode={paginationMode}
