@@ -18,8 +18,15 @@ puppeteer:
 CAS API
 ==
 
-- 일자: 2024-08-19
-- 버전: v1.0.0
+- 일자: 2026-11-03
+- 버전: v3.0.0
+
+## 개정 이력
+
+| 버전   | 일자       | 변경 내용 |
+| ------ | ---------- | --------- |
+| v1.0.0 | 2024-08-19 | 최초 작성 |
+| v3.0.0 | 2026-11-03 | [4.5. Signup] 앱이 만든 userId로 가입하도록 변경, [4.7] 추가 |
   
 목차
 ---
@@ -35,8 +42,9 @@ CAS API
     - [4.2. Get Certificate Vc](#42-get-certificate-vc)
     - [4.3. Request Wallet Tokendata](#43-request-wallet-tokendata)
     - [4.4. Request Attested App Info](#44-request-attested-app-info)
-    - [4.5. Save User Info](#45-save-user-info)
+    - [4.5. Signup](#45-signup)
     - [4.6. Retrieve PII](#46-retrieve-pii)
+    - [4.7. Save User Info](#47-save-user-info)
 
 <!-- /TOC -->
 
@@ -77,8 +85,9 @@ CA Service는 현재 특정 기능을 수행하기 위한 프로토콜이 정의
 | `get-certificate-vc`   | /api/v1/certificate-vc       | 가입증명서 조회       | N       |
 | `request-wallet-tokendata` | /api/v1/request-wallet-tokendata | 월렛 토큰 데이터 요청 | N       |
 | `request-attested-appinfo` | /api/v1/request-attested-appinfo | 서명된 앱 정보 요청   | N       |
-| `save-user-info`       | /api/v1/save-user-info       | 사용자 정보 저장      | N       |
+| `signup`               | /api/v1/user/signup          | 회원가입              | N       |
 | `retrieve-pii`         | /api/v1/retrieve-pii         | 사용자 PII 조회       | N       |
+| `save-user-info`       | /api/v1/save-user-info       | 사용자 PII 저장       | N       |
 
 
 <div style="page-break-after: always; margin-top: 50px;"></div>
@@ -95,8 +104,9 @@ CA Service가 제공하는 단일 호출 API 목록은 아래 표와 같다.
 | `get-certificate-vc`   | /api/v1/certificate-vc       | 가입증명서 조회       | N       |
 | `request-wallet-tokendata` | /api/v1/request-wallet-tokendata | 월렛 토큰 데이터 요청 | N       |
 | `request-attested-appinfo` | /api/v1/request-attested-appinfo | 서명된 앱 정보 요청   | N       |
-| `save-user-info`       | /api/v1/save-user-info       | 사용자 정보 저장      | N       |
+| `signup`               | /api/v1/user/signup          | 회원가입              | N       |
 | `retrieve-pii`         | /api/v1/retrieve-pii         | 사용자 PII 조회       | N       |
+| `save-user-info`       | /api/v1/save-user-info       | 사용자 PII 저장       | N       |
 
 ■ Authorization
 
@@ -562,7 +572,7 @@ Content-Type: application/json;charset=utf-8
     "appId": "com.opendid.did",
     "provider": {
         "did": "did:raon:entity",
-        "certVcRef": "http://192.168.3.130:8090/tas/download/vc?name=tas"
+        "certVcRef": "https://tas.example.org/tas/download/vc?name=tas"
     },
     "nonce": "zNgLzfu8edopNmKhmuGMv32",
     "proof": {
@@ -577,18 +587,17 @@ Content-Type: application/json;charset=utf-8
 
 <div style="page-break-after: always; margin-top: 40px;"></div>
 
-### 4.5. Save User Info
+### 4.5. Signup
 
-사용자 정보를 저장한다.
+회원가입을 처리한다.
 
-인가앱 서버는 사용자의 정보를 보유하고 있어야 하는데, 이 API는 테스트 목적으로 사용자의 정보를 저장하기 위해 필요하다.
-요청 데이터에 PII가 포함되어 있지만, 테스트 목적의 API이므로 암복호화 처리를 하지 않는다.
+앱이 `UUID.randomUUID()`로 `userId`를 직접 생성한 뒤 이 API를 호출한다. 서버는 전달받은 `userId`를 사용자 식별자(`userIdentifier`)와 PII로 그대로 저장한다. 응답 바디는 비어 있으며, 앱은 직접 생성한 `userId`를 로컬에 보관한다.
 
-| Item          | Description              | Remarks |
-| ------------- | ------------------------ | ------- |
-| Method        | `POST`                   |         |
-| Path          | `/api/v1/save-user-info` |         |
-| Authorization | -                        |         |
+| Item          | Description                     | Remarks |
+| ------------- | ------------------------------- | ------- |
+| Method        | `POST`                          |         |
+| Path          | `/api/v1/user/signup`           |         |
+| Authorization | -                               |         |
 
 #### 4.5.1. Request
 
@@ -603,10 +612,10 @@ N/A
 **■ HTTP Body**
 
 ```c#
-def object SaveUserInfo: "Save User Info 요청문"
-{   
-    + string "userId" : "인가앱이 보유하고 있는 사용자의 식별자"
-    + string "pii" : "사용자 PII"
+def object Signup: "Signup 요청문"
+{
+    + string "userId"   : "앱이 생성한 UUID (사용자 식별자 및 PII로 직접 사용)"
+    + string "walletId" : "CA 앱 기기 식별자"
 }
 ```
 
@@ -615,19 +624,27 @@ def object SaveUserInfo: "Save User Info 요청문"
 #### 4.5.2. Response
 
 **■ Process**
-1. userId와 pii 매핑 저장
+1. `userId`를 `userIdentifier` 및 `pii`로 저장
+2. `walletId`를 사용자와 연결하여 저장
 
 **■ Status 200 - Success**
-N/A
+
+```c#
+def object _Signup: "Signup 응답문"
+{
+    //no data
+}
+```
 
 **■ Status 400 - Client error**
+
 N/A
 
 **■ Status 500 - Server error**
 
 | Code         | Description                                       |
 | ------------ | ------------------------------------------------- |
-| SCRVCFA00802 | "'save-user-info'  API 요청 처리에 실패했습니다." |
+| SCRVCFA00407 | "회원가입 처리에 실패했습니다." |
 
 <div style="page-break-after: always; margin-top: 30px;"></div>
 
@@ -636,15 +653,15 @@ N/A
 **■ Request**
 
 ```shell
-curl -v -X POST "http://${Host}:${Port}/cas/api/v1/save-user-info" \
+curl -v -X POST "http://${Host}:${Port}/cas/api/v1/user/signup" \
 -H "Content-Type: application/json;charset=utf-8" \
 -d @"data.json"
 ```
 
 ```json
 {
-    "userId":"testUser123",
-    "pii":"2845bac0835ba292946e2476545dfec6cd82027ee91b1cfb5ae5b1edce9b9b74"
+    "userId": "550e8400-e29b-41d4-a716-446655440000",
+    "walletId": "device-wallet-id-abc123"
 }
 ```
 
@@ -721,3 +738,91 @@ def object _RetrievePii: "Retrieve PII 응답문"
 | SCRVCFA00803 | "'retrieve-pii' API 요청 처리에 실패했습니다." |
 
 <div style="page-break-after: always; margin-top: 30px;"></div>
+
+### 4.7. Save User Info
+
+사용자 PII를 저장한다.
+
+| Item          | Description | Remarks |
+| ------------- | ----------- | ------- |
+| Method        | `POST`      |         |
+| Path          | `/api/v1/save-user-info` |         |
+| Authorization | -           |         |
+
+#### 4.7.1. Request
+
+**■ Path Parameters**
+
+N/A
+
+**■ Query Parameters**
+
+N/A
+
+**■ HTTP Body**
+
+```c#
+def object SaveUserInfo: "사용자 정보 저장 요청문"
+{
+    + string "userId" : "사용자 아이디"
+    + string "pii"    : "사용자 PII"
+}
+```
+
+<div style="page-break-after: always; margin-top: 30px;"></div>
+
+#### 4.7.2. Response
+
+**■ Process**
+1. `userId`와 `pii` 저장
+
+**■ Status 200 - Success**
+
+```c#
+def object _SaveUserInfo: "사용자 정보 저장 응답문"
+{
+    //no data
+}
+```
+
+**■ Status 400 - Client error**
+
+N/A
+
+**■ Status 500 - Server error**
+
+| Code         | Description |
+| ------------ | ----------- |
+| SCRVCFA00802 | "'save-user-info' API 요청 처리에 실패했습니다." |
+
+<div style="page-break-after: always; margin-top: 30px;"></div>
+
+#### 4.7.3. Example
+
+**■ Request**
+
+```shell
+curl -v -X POST "http://${Host}:${Port}/cas/api/v1/save-user-info" \
+-H "Content-Type: application/json;charset=utf-8" \
+-d @"data.json"
+```
+
+```json
+{
+    "userId": "550e8400-e29b-41d4-a716-446655440000",
+    "pii": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+**■ Response**
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=utf-8
+
+{
+    //no data
+}
+```
+
+<div style="page-break-after: always; margin-top: 40px;"></div>

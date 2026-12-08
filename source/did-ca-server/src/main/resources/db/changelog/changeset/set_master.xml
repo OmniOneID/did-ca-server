@@ -11,5 +11,15 @@
   <include file="set.2/admin-2phase-cas.xml" relativeToChangelogFile="true" />
   <include file="set.2/admin-2phase-did_document.xml" relativeToChangelogFile="true" />
   <include file="set.2/admin-2phase_admin.xml" relativeToChangelogFile="true"/>
+  <include file="set.3/create-table_server_config.xml" relativeToChangelogFile="true"/>
+  <include file="set.4/create-table_admin_password_policy.xml" relativeToChangelogFile="true"/>
+  <include file="set.4/alter-table_admin_add_password_fields.xml" relativeToChangelogFile="true"/>
+  <include file="set.4/update-password_reset_reason_admin.xml" relativeToChangelogFile="true"/>
+  <include file="set.5/create-table_user.xml" relativeToChangelogFile="true"/>
+  <include file="set.5/alter-table_user_drop_password.xml" relativeToChangelogFile="true"/>
+  <include file="set.6/add-publishedCertificateUrl-column_cas.xml" relativeToChangelogFile="true"/>
 
+  <include file="set.11/create-table_api_log.xml" relativeToChangelogFile="true"/>
+  <include file="set.11/expand_admin_login_password.xml" relativeToChangelogFile="true"/>
+  <include file="set.11/add-column_admin_session_version.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
