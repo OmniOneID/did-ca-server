@@ -29,6 +29,15 @@ server:
 tas:
   url: http://localhost:8090
 
+op-provider:
+  url: http://localhost:8096
+
+security:
+  jwt:
+    secret: ${ADMIN_JWT_SECRET:opendidAdminJWTsecretPasswordSample}
+    access-ttl-seconds: 1800    # 30 minutes
+    refresh-ttl-seconds: 1209600 # 14 days
+
 management:
   endpoints:
     web:
