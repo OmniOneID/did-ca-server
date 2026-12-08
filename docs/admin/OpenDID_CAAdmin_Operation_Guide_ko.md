@@ -451,5 +451,5 @@ CA 등록이 완료되면 사이드바의 `Log Management`에서 API 호출 기�
 | 6 | **UPDATE 버튼** | 정책을 저장합니다. 아직 등록하지 않았다면 버튼 이름은 `REGISTER`입니다. |
 | 7 | **RESET 버튼** | 변경 전 입력 상태로 되돌립니다. |
 
-[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V2.0.0.0/OpenDID_Installation_Guide-V2.0.0.0_ko.md
+[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V3.0.0.0/OpenDID_Installation_Guide-V3.0.0.0_ko.md
 

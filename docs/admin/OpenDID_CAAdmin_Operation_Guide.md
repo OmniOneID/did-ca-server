@@ -451,4 +451,4 @@ If no key is registered, LSS calls fail with `SCRVCFA01801`.
 | 6 | **UPDATE Button** | Saves the policy. If no policy is registered yet, the button is named `REGISTER`. |
 | 7 | **RESET Button** | Reverts to the input before the change. |
 
-[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V2.0.0.0/OpenDID_Installation_Guide-V2.0.0.0.md
+[Open DID Installation Guide]: https://github.com/OmniOneID/did-release/blob/main/release-V3.0.0.0/OpenDID_Installation_Guide-V3.0.0.0.md
