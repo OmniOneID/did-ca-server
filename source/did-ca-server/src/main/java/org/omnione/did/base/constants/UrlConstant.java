@@ -29,6 +29,10 @@ public class UrlConstant {
         public static final String REQUEST_ATTESTED_APPINFO = "/request-attested-appinfo";
         public static final String SAVE_USER_INFO = "/save-user-info";
         public static final String RETRIEVE_PII = "/retrieve-pii";
+
+        // User endpoints
+        public static final String USER = "/user";
+        public static final String SIGNUP = "/signup";
     }
 
     public static class Tas {

@@ -1,34 +1,63 @@
 import { AuthProvider, AuthResponse, SignInPage } from '@toolpad/core/SignInPage';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { requestLogin, requestPasswordReset } from '../../apis/admin-api';
+import { Navigate, useNavigate } from 'react-router';
+import { requestLogin, requestPasswordReset, changeAdminIdAndPassword } from '../../apis/admin-api';
 import { useSession } from '../../context/SessionContext';
 import { sha256Hash } from '../../utils/sha256-hash';
+import { tokenStore } from '../../utils/authTokens';
+import { emailRegex } from '../../utils/regex';
 import PasswordResetDialog from './PasswordResetDialog';
+import ChangeIdAndPasswordDialog from './ChangeIdAndPasswordDialog';
 
 export default function SignIn() {
-  const { setSession } = useSession();
+  const { session, setSession } = useSession();
   const navigate = useNavigate();
   const [requirePasswordReset, setRequirePasswordReset] = useState(false);
   const [loginData, setLoginData] = useState<{ email: string; hashedPassword: string } | null>(null);
+  const [requireChangeIdAndPassword, setRequireChangeIdAndPassword] = useState(false);
+  const [changeIdAndPasswordData, setChangeIdAndPasswordData] = useState<{ email: string; hashedPassword: string } | null>(null);
   const [rememberMe, setRememberMe] = useState<boolean>(() => {
     return localStorage.getItem('rememberMe') === 'true';
   });
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
 
   const handleSignIn = async (
     provider: AuthProvider,
     formData?: FormData,
     callbackUrl?: string
   ): Promise<AuthResponse> => {
+    const email = ((formData?.get('email') as string) ?? '').trim();
+    const password = (formData?.get('password') as string) ?? '';
+
+    const nextEmailError = !email
+      ? 'Please enter your email.'
+      : !emailRegex.test(email)
+        ? 'Please enter a valid email address.'
+        : '';
+    const nextPasswordError = password ? '' : 'Please enter your password.';
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+    if (nextEmailError || nextPasswordError) {
+      return {};
+    }
+
     try {
-      const email = formData?.get('email') as string;
-      const password = formData?.get('password') as string;
       const hashedPassword = await sha256Hash(password);
 
+      localStorage.setItem('rememberMe', rememberMe.toString());
       const { data } = await requestLogin({
         loginId: email,
         loginPassword: hashedPassword,
       });
+
+      if (data.requirePasswordReset &&
+          data.role === 'ROOT' &&
+          data.passwordResetReason === 'FIRST_LOGIN') {
+        setRequireChangeIdAndPassword(true);
+        setChangeIdAndPasswordData({ email, hashedPassword });
+        return {};
+      }
 
       if (data.requirePasswordReset) {
         setRequirePasswordReset(true);
@@ -38,14 +67,12 @@ export default function SignIn() {
 
       const session = {
         user: {
-          id: data.loginId, 
+          id: data.loginId || email,
           role: data.role,
         },
       };
       setSession(session);
 
-      const storage = rememberMe ? localStorage : sessionStorage;
-      storage.setItem('session', JSON.stringify(session));
       localStorage.setItem('rememberMe', rememberMe.toString());
       if (rememberMe) {
         localStorage.setItem('email', email);
@@ -53,10 +80,43 @@ export default function SignIn() {
         localStorage.removeItem('email');
       }
 
-      navigate(callbackUrl ?? '/ta-registration', { replace: true });
+      navigate(callbackUrl ?? '/ca-registration', { replace: true });
       return {};
     } catch (error) {
       return { error: 'Invalid username or password.' };
+    }
+  };
+
+  const handleChangeIdAndPassword = async (
+    oldLoginId: string,
+    newLoginId: string,
+    oldPassword: string,
+    newPassword: string
+  ) => {
+    try {
+      const newHashedPassword = await sha256Hash(newPassword);
+      const oldHashedPassword = await sha256Hash(oldPassword);
+      await changeAdminIdAndPassword({
+        oldLoginId,
+        newLoginId,
+        oldPassword: oldHashedPassword,
+        newPassword: newHashedPassword,
+      });
+      localStorage.setItem('rememberMe', rememberMe.toString());
+      const { data } = await requestLogin({
+        loginId: newLoginId,
+        loginPassword: newHashedPassword,
+      });
+      const session = { user: { id: newLoginId, role: data.role } };
+      setSession(session);
+      localStorage.setItem('rememberMe', rememberMe.toString());
+      if (rememberMe) localStorage.setItem('email', newLoginId);
+      else localStorage.removeItem('email');
+      setRequireChangeIdAndPassword(false);
+      setChangeIdAndPasswordData(null);
+      navigate('/ca-management', { replace: true });
+    } catch (error: any) {
+      throw error;
     }
   };
 
@@ -71,9 +131,14 @@ export default function SignIn() {
         newPassword: newHashedPassword,
       });
 
-      const session = { user: { id: loginData.email } };
+      localStorage.setItem('rememberMe', rememberMe.toString());
+      const { data } = await requestLogin({
+        loginId: loginData.email,
+        loginPassword: newHashedPassword,
+      });
+      const session = { user: { id: data.loginId || loginData.email, role: data.role } };
       setSession(session);
-      
+
       navigate('/ca-management', { replace: true });
     } catch (error) {
       console.error('Failed to reset password:', error);
@@ -86,6 +151,8 @@ export default function SignIn() {
   const Title = () => <p style={{ fontWeight: 700, fontSize: '32px', lineHeight: '150%', margin: 0 }}>CA Admin Login</p>;
   const SubTitle = () => <p style={{ fontSize: '14px', marginBottom: 16, marginTop: 8 }}>Welcome, please sign in to continue</p>;
 
+  if (session && !tokenStore.isPendingLogout()) return <Navigate to="/" replace />;
+
   return (
     <>
       <SignInPage
@@ -95,9 +162,20 @@ export default function SignIn() {
         slotProps={{
           emailField: {
             defaultValue: rememberMe ? localStorage.getItem('email') ?? '' : '',
+            type: 'text',
+            error: !!emailError,
+            helperText: emailError,
+            onChange: () => emailError && setEmailError(''),
+            slotProps: { htmlInput: { required: false, inputMode: 'email' } },
             sx: { '& .MuiOutlinedInput-root': { height: 48 } },
           },
-          passwordField: { sx: { '& .MuiOutlinedInput-root': { height: 48 } } },
+          passwordField: {
+            error: !!passwordError,
+            helperText: passwordError,
+            onChange: () => passwordError && setPasswordError(''),
+            slotProps: { htmlInput: { required: false } },
+            sx: { '& .MuiOutlinedInput-root': { height: 48 } },
+          },
           rememberMe: { 
             checked: rememberMe, 
             onChange: (_e, checked) => setRememberMe(checked),
@@ -116,9 +194,9 @@ export default function SignIn() {
           },
         }}
         sx={{
-          '& .MuiContainer-root': { maxWidth: 'none', width: 540, height: 500 },
+          '& .MuiContainer-root': { maxWidth: 'none', width: 540, minHeight: 500 },
           '& .MuiContainer-root > .MuiBox-root:first-of-type': {
-            height: 410,
+            minHeight: 410,
             borderRadius: '4px',
             boxShadow: 'none',
             backgroundColor: 'white',
@@ -126,9 +204,15 @@ export default function SignIn() {
           },
         }}
       />
+      <ChangeIdAndPasswordDialog
+        open={requireChangeIdAndPassword}
+        onClose={() => { setRequireChangeIdAndPassword(false); setChangeIdAndPasswordData(null); }}
+        onSubmit={handleChangeIdAndPassword}
+        oldLoginId={changeIdAndPasswordData?.email}
+      />
       <PasswordResetDialog
         open={requirePasswordReset}
-        onClose={() => setRequirePasswordReset(false)}
+        onClose={() => { setRequirePasswordReset(false); setLoginData(null); }}
         onSubmit={handlePasswordReset}
       />
     </>
