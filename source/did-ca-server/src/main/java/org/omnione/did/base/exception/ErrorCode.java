@@ -47,6 +47,7 @@ public enum ErrorCode {
     // User and Data Errors (400-499)
     USER_PII_NOT_FOUND("SCRVCFA00400", "User PII not found.", 400),
     CERTIFICATE_DATA_NOT_FOUND("SCRVCFA00401", "Tas Certificate VC data not found.", 500),
+    FAILED_TO_SIGNUP("SCRVCFA00407", "Failed to process signup.", 500),
 
     // Wallet Errors (500-599)
     WALLET_CONNECTION_FAILED("SCRVCFA00500", "Failed to connect to wallet.", 500),
@@ -81,15 +82,24 @@ public enum ErrorCode {
     CAS_DID_DOCUMENT_ALREADY_REGISTERED("SCRVCFA01003", "Failed to register CAS DID Document: document is already registered.", 400),
     DIDDOC_GENERATION_FAILED("SCRVCFA01004", "Failed to generate DID document.", 500),
     FAILED_TO_REGISTER_CAS_DID_DOCUMENT("SCRVCFA01005", "Failed to register CAS DID Document.", 500),
-    CAS_DID_DOCUMENT_NOT_FOUND("SCRVCFA01006", "Failed to find CAS DID Document: o registration request has been made.", 400),
+    CAS_DID_DOCUMENT_NOT_FOUND("SCRVCFA01006", "Failed to find CAS DID Document: no registration request has been made.", 400),
     CAS_DID_DOCUMENT_ALREADY_REQUESTED("SCRVCFA01007", "Failed to register CAS DID Document: document is already requested.", 400),
     INVALID_CERTIFICATE_VC_JSON_FORMAT("SCRVCFA01008", "Failed to process certificate VC: invalid JSON format.", 500),
 
+
+    // Token errors (1200 ~ 1299)
+    TOKEN_SERVICE_CONNECT_FAIL("SCRVCFA01200", "Connection with token server failed.", 500),
+    TOKEN_GENERATE_FAIL("SCRVCFA01201", "An error occurred while issuing the token.", 500),
+    TOKEN_REVOKE_FAIL("SCRVCFA01202", "An error occurred while revoking the token.", 500),
+    TOKEN_VALIDATE_FAIL("SCRVCFA01203", "An error occurred while validating the token.", 401),
+    TOKEN_REFRESH_FAIL("SCRVCFA01204", "An error occurred while refreshing the token.", 401),
+    TOKEN_FORMAT_INVALID("SCRVCFA01205", "Token format is invalid and does not conform to the expected specification.", 400),
 
     // External server integration errors (1100 ~ 1199)
     URL_PING_ERROR("SCRVCFA01100", "Failed to ping the URL.", 400),
     TAS_UNKNOWN_RESPONSE("SCRVCFA01101", "Failed to process response: received unknown data from the tas.", 500),
     TAS_COMMUNICATION_ERROR("SCRVCFA01102", "Failed to communicate with tas: unknown error occurred.", 500),
+    SERVER_CONFIG_KEY_NOT_FOUND("SCRVCFA01801", "Server configuration key not found.", 500),
     ;
 
     private final String code;

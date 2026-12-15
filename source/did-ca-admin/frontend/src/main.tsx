@@ -13,6 +13,10 @@ import AdminRegisterPage from './pages/admins/AdminRegisterPage';
 import UserManagementPage from './pages/users/UserManagementPage';
 import UserDetailPage from './pages/users/UserDetailPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
+import ApiLogManagementPage from './pages/log/ApiLogManagementPage';
+import AuditApiLogManagementPage from './pages/log/AuditApiLogManagementPage';
+import ServerConfigurationPage from './pages/server-configuration/ServerConfigurationPage';
+import PasswordPolicyManagementPage from './pages/admins/password-policy/PasswordPolicyManagementPage';
 
 const router = createBrowserRouter([
   {
@@ -43,15 +47,35 @@ const router = createBrowserRouter([
             Component: UserManagementPage,
           },
           {
-            path: 'admin-management/admin-registration',
+            path: '/logs/api',
+            Component: ApiLogManagementPage,
+          },
+          {
+            path: '/logs/audit',
+            Component: AuditApiLogManagementPage,
+          },
+          {
+            path: 'server-configuration',
+            Component: ServerConfigurationPage,
+          },
+          {
+            path: 'admins/admin-management/admin-registration',
             Component: AdminRegisterPage,
           },
           {
-            path: 'admin-management/:id',
+            path: 'admins/admin-management/:id',
             Component: AdminDetailPage,
           },
           {
-            path: 'admin-management',
+            path: 'admins/admin-management',
+            Component: AdminManagementPage,
+          },
+          {
+            path: 'admins/password-policy',
+            Component: PasswordPolicyManagementPage,
+          },
+          {
+            path: 'admins',
             Component: AdminManagementPage,
           },
         ],
